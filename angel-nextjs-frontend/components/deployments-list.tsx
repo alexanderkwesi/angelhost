@@ -33,7 +33,7 @@ export function DeploymentsList() {
 
   useEffect(() => {
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: number | undefined;
 
     const refresh = async () => {
       if (!active) return;
