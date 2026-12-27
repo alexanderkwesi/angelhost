@@ -1,1 +1,15 @@
 
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "angel-hosting": {
+      "root": "angel-hosting",
+      "framework": "express"
+    },
+    "angel-nextjs-frontend": {
+      "root": "angel-nextjs-frontend",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": []
+}
