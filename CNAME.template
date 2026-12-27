@@ -1,0 +1,3 @@
+# Angel Hosting CNAME template — replace placeholders with the values returned
+# by GET /api/domains/{domainId}/dns. This file is not a live DNS zone file.
+www    CNAME    <unique-project-hostname-returned-by-Angel-Hosting>

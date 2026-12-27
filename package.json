@@ -1,0 +1,25 @@
+{
+  "name": "angel-hosting",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n web,sites,api \"npm run frontend\" \"npm run sites:dev\" \"npm run backend:dev\"",
+    "backend": "npm --prefix angel-hosting start",
+    "backend:dev": "npm --prefix angel-hosting run dev",
+    "sites": "cd angel-hosting && node src/gateway.js",
+    "sites:dev": "cd angel-hosting && node --watch src/gateway.js",
+    "frontend": "npm --prefix angel-nextjs-frontend run dev",
+    "install:all": "npm install && npm --prefix angel-hosting install && npm --prefix angel-nextjs-frontend install"
+  },
+  "engines": {
+    "node": ">=22.10.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "git": "^0.1.5",
+    "node": "^26.15.1"
+  }
+}
