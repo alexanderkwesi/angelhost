@@ -1,0 +1,12 @@
+# Production HTTPS for hosted sites and custom domains.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8100/_angel/tls
+	}
+}
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy 127.0.0.1:8100
+}

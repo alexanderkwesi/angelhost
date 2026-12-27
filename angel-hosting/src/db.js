@@ -1,0 +1,20 @@
+const fs=require('fs'),path=require('path'),Database=require('better-sqlite3');
+const data=process.env.ANGEL_DATA_DIR||path.join(__dirname,'..','storage'); fs.mkdirSync(data,{recursive:true});
+const db=new Database(process.env.ANGEL_DATABASE_FILE||path.join(data,'angel.db')); db.pragma('journal_mode = WAL'); db.pragma('foreign_keys = ON');
+db.exec(`
+CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'user',plan TEXT NOT NULL DEFAULT 'free',expires_at TEXT,active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS repositories(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,name TEXT NOT NULL,provider TEXT NOT NULL DEFAULT 'git',clone_url TEXT,local_path TEXT,default_branch TEXT DEFAULT 'main',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS deployments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,repository_id TEXT NOT NULL,deployment_name TEXT NOT NULL,hosting_type TEXT NOT NULL,framework TEXT,build_command TEXT,output_directory TEXT,runtime_command TEXT,deployment_url TEXT,status TEXT NOT NULL DEFAULT 'queued',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(repository_id) REFERENCES repositories(id));
+CREATE TABLE IF NOT EXISTS deployment_history(id TEXT PRIMARY KEY,deployment_id TEXT NOT NULL,commit_sha TEXT,build_status TEXT NOT NULL,deployment_status TEXT NOT NULL,build_duration INTEGER,deployment_logs TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS environment_variables(id TEXT PRIMARY KEY,deployment_id TEXT NOT NULL,variable_name TEXT NOT NULL,encrypted_variable_value TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,UNIQUE(deployment_id,variable_name));
+CREATE TABLE IF NOT EXISTS custom_domains(id TEXT PRIMARY KEY,deployment_id TEXT NOT NULL,domain_name TEXT UNIQUE NOT NULL,verification_status TEXT NOT NULL DEFAULT 'pending',ssl_status TEXT NOT NULL DEFAULT 'pending',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS hosted_sqlite_databases(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,name TEXT NOT NULL,file_path TEXT NOT NULL,status TEXT DEFAULT 'ready',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS payment_transactions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,tx_ref TEXT UNIQUE NOT NULL,kind TEXT NOT NULL,product_id TEXT NOT NULL,amount INTEGER NOT NULL,currency TEXT NOT NULL,status TEXT DEFAULT 'pending',duration_days INTEGER,flutterwave_transaction_id TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,paid_at TEXT);
+CREATE TABLE IF NOT EXISTS memberships(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,membership_type TEXT NOT NULL,status TEXT DEFAULT 'active',expires_at TEXT,payment_id TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS password_reset_tokens(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,token_hash TEXT UNIQUE NOT NULL,expires_at TEXT NOT NULL,used_at TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS contact_messages(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,subject TEXT NOT NULL,message TEXT NOT NULL,status TEXT DEFAULT 'open',created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS domain_orders(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,domain_name TEXT NOT NULL,tld TEXT NOT NULL,amount INTEGER NOT NULL,currency TEXT NOT NULL,status TEXT NOT NULL,payment_id TEXT UNIQUE NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,registered_at TEXT);
+CREATE TABLE IF NOT EXISTS unmatched_payments(flutterwave_transaction_id TEXT PRIMARY KEY,email TEXT,amount REAL,currency TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS project_configs(deployment_id TEXT PRIMARY KEY,slug TEXT UNIQUE NOT NULL,parts TEXT NOT NULL,database_id TEXT,public INTEGER DEFAULT 1,runtime TEXT,release TEXT);
+`);
+module.exports=db;

@@ -1,0 +1,67 @@
+services:
+  angel-api:
+    build: .
+    container_name: angel-api
+    restart: unless-stopped
+    networks: [angel-net]
+    ports: ["8000:8000"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/storage:/srv/angel/storage
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/repositories:/srv/angel/repositories
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/deployments:/srv/angel/deployments
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/sqlite_databases:/srv/angel/sqlite_databases
+    environment:
+      PORT: 8000
+      ANGEL_DATA_DIR: /srv/angel/storage
+      ANGEL_REPOSITORY_DIR: /srv/angel/repositories
+      ANGEL_DEPLOYMENT_DIR: /srv/angel/deployments
+      ANGEL_SQLITE_DIR: /srv/angel/sqlite_databases
+      ANGEL_CORS_ORIGINS: ${ANGEL_CORS_ORIGINS:-http://localhost:3000}
+      ANGEL_COOKIE_SECURE: ${ANGEL_COOKIE_SECURE:-1}
+      ANGEL_FRONTEND_URL: ${ANGEL_FRONTEND_URL:-http://localhost:3000}
+      ANGEL_SITES_URL: ${ANGEL_SITES_URL:-http://localhost:8100}
+      ANGEL_RUNTIME_NETWORK: angel-apps
+      ANGEL_SQLITE_HOST_DIR: ${ANGEL_HOST_ROOT:-/srv/angel}/sqlite_databases
+      ANGEL_SECRET_KEY: ${ANGEL_SECRET_KEY:?Set ANGEL_SECRET_KEY}
+      ANGEL_ENCRYPTION_KEY: ${ANGEL_ENCRYPTION_KEY:?Set ANGEL_ENCRYPTION_KEY}
+      ANGEL_ADMIN_EMAIL: ${ANGEL_ADMIN_EMAIL:-}
+      ANGEL_ADMIN_PASSWORD: ${ANGEL_ADMIN_PASSWORD:-}
+      ANGEL_SMTP_HOST: ${ANGEL_SMTP_HOST:-}
+      ANGEL_SMTP_PORT: ${ANGEL_SMTP_PORT:-587}
+      ANGEL_SMTP_USER: ${ANGEL_SMTP_USER:-}
+      ANGEL_SMTP_PASSWORD: ${ANGEL_SMTP_PASSWORD:-}
+      ANGEL_SMTP_FROM: ${ANGEL_SMTP_FROM:-}
+      ANGEL_SMTP_STARTTLS: ${ANGEL_SMTP_STARTTLS:-1}
+      ANGEL_DOMAIN_PRICES_JSON: ${ANGEL_DOMAIN_PRICES_JSON:-}
+      FLW_PAYMENT_LINK_PHASE2: ${FLW_PAYMENT_LINK_PHASE2:-}
+      FLW_PAYMENT_LINK_PHASE3: ${FLW_PAYMENT_LINK_PHASE3:-}
+      FLW_DOMAIN_LINKS_JSON: ${FLW_DOMAIN_LINKS_JSON:-}
+      FLW_DOMAIN_PAYMENT_LINK: ${FLW_DOMAIN_PAYMENT_LINK:-}
+      FLW_WEBHOOK_SECRET_HASH: ${FLW_WEBHOOK_SECRET_HASH:-}
+      FLW_CURRENCY: ${FLW_CURRENCY:-NGN}
+      FLW_PAYMENT_PLAN_PHASE2_ID: ${FLW_PAYMENT_PLAN_PHASE2_ID:-}
+      FLW_PAYMENT_PLAN_PHASE3_ID: ${FLW_PAYMENT_PLAN_PHASE3_ID:-}
+      ANGEL_PHASE2_PRICE: ${ANGEL_PHASE2_PRICE:-9000}
+      ANGEL_PHASE3_PRICE: ${ANGEL_PHASE3_PRICE:-14000}
+      ANGEL_MEMBERSHIP_PRODUCTS_JSON: ${ANGEL_MEMBERSHIP_PRODUCTS_JSON:-}
+  angel-sites:
+    build: .
+    container_name: angel-sites
+    restart: unless-stopped
+    networks: [angel-net, angel-apps]
+    command: ["node","src/gateway.js"]
+    ports: ["8100:8100"]
+    environment:
+      PORT: 8100
+      ANGEL_DATA_DIR: /srv/angel/storage
+      ANGEL_SITES_URL: ${ANGEL_SITES_URL:-http://localhost:8100}
+    volumes:
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/storage:/srv/angel/storage
+      - ${ANGEL_HOST_ROOT:-/srv/angel}/deployments:/srv/angel/deployments:ro
+networks:
+  angel-net:
+    name: angel-net
+  # Hosted apps run here, apart from the API.
+  angel-apps:
+    name: angel-apps
